@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 
 const MusicContext = createContext();
 
@@ -41,6 +41,23 @@ export const MusicProvider = ({ children }) => {
   const [duration, setDuration] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [volume, setVolume] = useState(0.5);
+  const [playlists, setPlaylists] = useState([]);
+
+  useEffect(() => {
+    const storedPlaylists = localStorage.getItem('playlists');
+    if (storedPlaylists) {
+      const playlists = JSON.parse(storedPlaylists);
+      setPlaylists(playlists);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (playlists.length > 0) {
+      localStorage.setItem('playlists', JSON.stringify(playlists));
+    } else {
+      localStorage.removeItem('playlists');
+    }
+  }, [playlists]);
 
   const handlePlaySong = (song, index) => {
     setCurrentSong(song);
@@ -76,11 +93,38 @@ export const MusicProvider = ({ children }) => {
 
   const play = () => setIsPlaying(true);
   const pause = () => setIsPlaying(false);
+
+  const createPlaylist = (name) => {
+    const newPlaylist = {
+      id: Date.now(),
+      name,
+      songs: [],
+    };
+    setPlaylists((prevPlaylists) => [...prevPlaylists, newPlaylist]);
+  };
+
+  const addSongToPlaylist = (playlistId, song) => {
+    setPlaylists((prevPlaylists) =>
+      prevPlaylists.map((playlist) =>
+        playlist.id === playlistId
+          ? { ...playlist, songs: [...playlist.songs, song] }
+          : playlist
+      )
+    );
+  };
+
+  const deletePlaylist = (playlistId) => {
+    setPlaylists((prevPlaylists) =>
+      prevPlaylists.filter((playlist) => playlist.id !== playlistId)
+    );
+  };
+
   return (
     <MusicContext.Provider
       value={{
         allSongs,
         currentSong,
+        setCurrentSong,
         currentSongIndex,
         handlePlaySong,
         currentTime,
@@ -95,6 +139,10 @@ export const MusicProvider = ({ children }) => {
         pause,
         volume,
         setVolume,
+        playlists,
+        createPlaylist,
+        addSongToPlaylist,
+        deletePlaylist,
       }}
     >
       {children}
